@@ -345,7 +345,7 @@ def image_download(cover, fanart_path, thumb_path, path, filepath, json_headers=
 
 
 def print_files(path, leak_word, c_word, naming_rule, anime_naming_rule, part, cn_sub, json_data, filepath, tag, actor_list, director, liuchu,
-                uncensored, hack, hack_word, _4k, fanart_path, poster_path, thumb_path, iso):
+                uncensored, hack, hack_word, _4k, fanart_path, poster_path, thumb_path, iso, ltx=False):
     
     title, studio, year, outline, runtime, actor_photo, release, number, cover, trailer, website, series, label,animeflag, animenumber = get_info(
         json_data)
@@ -465,6 +465,8 @@ def print_files(path, leak_word, c_word, naming_rule, anime_naming_rule, part, c
                         print("  <tag>无码</tag>", file=code)
                     if hack:
                         print("  <tag>破解</tag>", file=code)
+                    if ltx:
+                        print("  <tag>LTX破解</tag>", file=code)
                     if _4k:
                         print("  <tag>4k</tag>", file=code)
                     if iso:
@@ -479,6 +481,8 @@ def print_files(path, leak_word, c_word, naming_rule, anime_naming_rule, part, c
                 print("  <genre>无码</genre>", file=code)
             if hack:
                 print("  <genre>破解</genre>", file=code)
+            if ltx:
+                print("  <genre>LTX破解</genre>", file=code)
             if _4k:
                 print("  <genre>4k</genre>", file=code)
             try:
@@ -543,7 +547,7 @@ def print_files(path, leak_word, c_word, naming_rule, anime_naming_rule, part, c
         return
 
 
-def add_mark(poster_path, thumb_path, cn_sub, leak, uncensored, hack, _4k, iso) -> None:
+def add_mark(poster_path, thumb_path, cn_sub, leak, uncensored, hack, _4k, iso, ltx=False) -> None:
     """
     add watermark on poster or thumb for describe extra properties 给海报和缩略图加属性水印
 
@@ -553,6 +557,7 @@ def add_mark(poster_path, thumb_path, cn_sub, leak, uncensored, hack, _4k, iso) 
     :uncensored 无码 可选值：1,"1" 或其他值
     :hack 破解 可选值：1,"1" 或其他值
     :_4k Bool
+    :ltx LTX破解 可选值：1,"1" 或其他值
     """
     mark_type = ''
     if cn_sub:
@@ -563,19 +568,20 @@ def add_mark(poster_path, thumb_path, cn_sub, leak, uncensored, hack, _4k, iso) 
         mark_type += ',无码'
     if hack:
         mark_type += ',破解'
+    if ltx:
+        mark_type += ',LTX破解'
     if _4k:
         mark_type += ',4k'
     if iso:
         mark_type += ',iso'
     if mark_type == '':
         return
-    add_mark_thread(thumb_path, cn_sub, leak, uncensored, hack, _4k, iso)
-    add_mark_thread(poster_path, cn_sub, leak, uncensored, hack, _4k, iso)
+    add_mark_thread(thumb_path, cn_sub, leak, uncensored, hack, _4k, iso, ltx)
+    add_mark_thread(poster_path, cn_sub, leak, uncensored, hack, _4k, iso, ltx)
     print('[+]Add Mark:         ' + mark_type.strip(','))
 
 
-def add_mark_thread(pic_path, cn_sub, leak, uncensored, hack, _4k, iso):
-    return
+def add_mark_thread(pic_path, cn_sub, leak, uncensored, hack, _4k, iso, ltx=False):
     size = 9
     img_pic = Image.open(pic_path)
     # 获取自定义位置，取余配合pos达到顺时针添加的效果
@@ -592,6 +598,9 @@ def add_mark_thread(pic_path, cn_sub, leak, uncensored, hack, _4k, iso):
         count = (count + 1) % 4
     if hack:
         add_to_pic(pic_path, img_pic, size, count, 4)
+        count = (count + 1) % 4
+    if ltx:
+        add_to_pic(pic_path, img_pic, size, count, 7)
         count = (count + 1) % 4
     if _4k:
         add_to_pic(pic_path, img_pic, size, count, 5)
@@ -616,6 +625,8 @@ def add_to_pic(pic_path, img_pic, size, count, mode):
         pngpath = "Img/4K.png"
     elif mode == 6:
         pngpath = "Img/ISO.png"
+    elif mode == 7:
+        pngpath = "Img/LTX.png"
     else:
         print('[-]Error: watermark image param mode invalid!')
         return
@@ -790,6 +801,7 @@ def core_main_no_net_op(movie_path, number):
     cn_sub = False
     hack = False
     hack_word = ''
+    ltx = False
     _4k = False
     iso = False
     imagecut = 1
@@ -813,6 +825,10 @@ def core_main_no_net_op(movie_path, number):
         hack = True
         hack_word = "-hack"
 
+    if re.search(r'[-_]LTX(\.\w+$|-\w+)', movie_path, re.I):
+        ltx = True
+        hack_word = "-LTX"
+
     #if '4k'.upper() in str(movie_path).upper() or '4k' in movie_path:
     #   _4k = True
 
@@ -831,6 +847,9 @@ def core_main_no_net_op(movie_path, number):
     if full_nfo.is_file():
         if full_nfo.read_text(encoding='utf-8').find(r'<tag>无码</tag>') >= 0:
             uncensored = True
+        if full_nfo.read_text(encoding='utf-8').find(r'<tag>LTX破解</tag>') >= 0:
+            ltx = True
+            hack_word = "-LTX"
         try:
             nfo_xml = etree.parse(full_nfo)
             nfo_fanart_path = nfo_xml.xpath('//fanart/text()')[0]
@@ -855,7 +874,7 @@ def core_main_no_net_op(movie_path, number):
 
     cutImage(imagecut, path, fanart_path, poster_path, bool(conf.face_uncensored_only() and not uncensored))
     if conf.is_watermark():
-        add_mark(full_poster_path, full_thumb_path, cn_sub, leak, uncensored, hack, _4k, iso)
+        add_mark(full_poster_path, full_thumb_path, cn_sub, leak, uncensored, hack, _4k, iso, ltx)
 
     if multi and conf.jellyfin_multi_part_fanart():
         print('[!]是分集')
@@ -899,6 +918,7 @@ def core_main(movie_path, number_th, oCC, specified_source=None, specified_url=N
     liuchu = False
     hack = False
     hack_word = ''
+    ltx = False
     _4k = False
     iso = False
 
@@ -958,6 +978,9 @@ def core_main(movie_path, number_th, oCC, specified_source=None, specified_url=N
         hack = True
         hack_word = "-hack"
 
+    if re.search(r'[-_]LTX(\.\w+$|-\w+)', movie_path, re.I):
+        ltx = True
+        hack_word = "-LTX"
 
     if '.iso'.upper() in str(movie_path).upper() or '.iso' in movie_path:
         iso = True
@@ -1062,14 +1085,14 @@ def core_main(movie_path, number_th, oCC, specified_source=None, specified_url=N
         # 添加水印
         if conf.is_watermark():
             add_mark(os.path.join(path, poster_path), os.path.join(path, thumb_path), cn_sub, leak, uncensored,
-                     hack, _4k, iso)
+                     hack, _4k, iso, ltx)
 
         # 最后输出.nfo元数据文件，以完成.nfo文件创建作为任务成功标志
         
 
         print_files(path, leak_word, c_word, json_data.get('naming_rule'),json_data.get('anime_naming_rule'), part, cn_sub, json_data, movie_path, tag,
                     json_data.get('actor_list'), json_data.get('director'), liuchu, uncensored, hack, hack_word
-                    , _4k, fanart_path, poster_path, thumb_path, iso)
+                    , _4k, fanart_path, poster_path, thumb_path, iso, ltx)
 
     elif conf.main_mode() == 2:
         # 创建文件夹
@@ -1123,7 +1146,7 @@ def core_main(movie_path, number_th, oCC, specified_source=None, specified_url=N
         # 添加水印
         if conf.is_watermark():
             add_mark(os.path.join(path, poster_path), os.path.join(path, fanart_path), cn_sub, leak, uncensored, hack,
-                     _4k, iso)
+                     _4k, iso, ltx)
 
         # 兼容Jellyfin封面图文件名规则
         if multi_part and conf.jellyfin_multi_part_fanart():
@@ -1133,7 +1156,7 @@ def core_main(movie_path, number_th, oCC, specified_source=None, specified_url=N
         print_files(path, leak_word, c_word, json_data.get('naming_rule'),json_data.get('anime_naming_rule'), part, cn_sub, json_data, movie_path,
                     tag, json_data.get('actor_list'), json_data.get('actor_list'), liuchu, uncensored, hack, hack_word, _4k, fanart_path,
                     poster_path,
-                    thumb_path, iso)
+                    thumb_path, iso, ltx)
 
 
 ### 下载预览图模块 ----by jh (自用)

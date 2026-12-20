@@ -102,7 +102,9 @@ def get_number(debug: bool, file_path: str) -> str:
             添加-uc后缀识别
             '''
             new_file_number = file_number
-            if re.search("-c", file_number, flags=re.IGNORECASE):
+            if re.search("[-_]ltx$", file_number, flags=re.IGNORECASE):
+                new_file_number = re.sub("(-|_)ltx$", "", file_number, flags=re.IGNORECASE)
+            elif re.search("-c", file_number, flags=re.IGNORECASE):
                 new_file_number = re.sub("(-|_)c$", "", file_number, flags=re.IGNORECASE)
             elif re.search("-u$", file_number, flags=re.IGNORECASE):
                 new_file_number = re.sub("(-|_)u$", "", file_number, flags=re.IGNORECASE)
@@ -110,6 +112,8 @@ def get_number(debug: bool, file_path: str) -> str:
                 new_file_number = re.sub("(-|_)uc$", "", file_number, flags=re.IGNORECASE)
             elif re.search("\d+ch$", file_number, flags=re.I):
                 new_file_number = file_number[:-2]
+            if re.search("[-_]ltx$", new_file_number, flags=re.IGNORECASE):
+                new_file_number = re.sub("(-|_)ltx$", "", new_file_number, flags=re.IGNORECASE)
             
             return new_file_number.upper()
         else:  # 提取不含减号-的番号，FANZA CID,动画名
@@ -231,7 +235,9 @@ if __name__ == "__main__":
         "rctd-461-C-cD4.mp4",  # cD1 Cd1 cd1 CD1 最终生成.nfo时统一为大写CD1
         "MD-123.ts",
         "MDSR-0001-ep2.ts",
-        "MKY-NS-001.mp4"
+        "MKY-NS-001.mp4",
+        "SNOS-506-LTX.mp4",
+        "SNOS-506-LTX-CD1.mp4"
     )
 
 
